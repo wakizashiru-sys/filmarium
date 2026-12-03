@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#10121a" />
+  <meta name="description" content="FILMARIUM — твоя киновселенная: открывай фильмы и сериалы, сохраняй любимое, ставь оценки и собирай собственные рейтинги." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="FILMARIUM — Человек-паук: Новый день" />
+  <meta property="og:description" content="Открывай фильмы и сериалы, сохраняй любимое, ставь оценки и собирай собственные рейтинги." />
+  <meta property="og:image" content="assets/spiderman-brand-new-day.jpg" />
+  <title>FILMARIUM — твоя киновселенная</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="dark">
+  <div class="room-backdrop" aria-hidden="true"></div>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+  <div class="noise" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <aside class="side-rail" aria-label="Быстрая навигация">
+      <nav class="main-nav">
+        <a class="nav-link active" href="#home" aria-label="Главная" title="Главная">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span>Главная</span>
+        </a>
+        <a class="nav-link" href="#my-list" aria-label="Избранное" title="Избранное">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span><span>Избранное</span>
+        </a>
+        <a class="nav-link" href="#catalog" aria-label="Каталог" title="Каталог">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M3 9h5m-5 6h5m8-7 3 2-3 2m0 2 3 2-3 2"/></svg></span><span>Каталог</span>
+        </a>
+        <a class="nav-link" href="#tier-list" aria-label="Мой рейтинг" title="Мой рейтинг">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/><path d="M9 11.3h6M9.7 14h4.6"/></svg></span><span>Рейтинг</span>
+        </a>
+      </nav>
+      <div class="rail-bottom">
+        <button class="rail-add-button" id="open-add" aria-label="Добавить фильм" title="Добавить фильм"><span>＋</span></button>
+        <button class="rail-settings" id="open-tmdb" aria-label="Подключить TMDB" title="Настройки каталога"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.4-6.4-1.4 1.4M7 17l-1.4 1.4m12.8 0L17 17M7 7 5.6 5.6"/><circle cx="12" cy="12" r="4"/></svg></button>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <a class="brand" href="#home" aria-label="FILMARIUM — на главную">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span class="brand-word">FILMARIUM<span class="brand-dot">.</span></span>
+        </a>
+        <button class="top-search" id="focus-search" aria-label="Перейти к поиску"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.3"/><path d="m16.2 16.2 5 5"/></svg><span>Поиск</span><kbd>⌘ K</kbd></button>
+        <nav class="category-nav" aria-label="Категории">
+          <button class="top-category active" type="button" data-top-filter="all">Все</button>
+          <button class="top-category" type="button" data-top-filter="Анимация">Анимация</button>
+          <button class="top-category" type="button" data-top-filter="Триллер">Триллер</button>
+          <button class="top-category" type="button" data-top-filter="Драма">Драма</button>
+          <button class="top-category" type="button" data-top-filter="movie">Фильмы</button>
+        </nav>
+        <div class="top-actions">
+          <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Переключить тему" title="Переключить тему">☼</button>
+          <button class="profile-chip" id="profile-chip" type="button" aria-label="Регистрация или вход" title="Регистрация или вход">F</button>
+        </div>
+      </header>
+
+      <main id="home">
+        <section class="dashboard-grid" aria-label="Главная подборка">
+          <aside class="dashboard-side">
+            <section class="dashboard-widget trending-widget">
+              <div class="widget-heading"><h2>Сейчас в тренде</h2><a href="#catalog">Все</a></div>
+              <div class="compact-list" id="trending-list" aria-live="polite">
+                <div class="compact-placeholder">Подбираем популярные фильмы…</div>
+              </div>
+            </section>
+            <section class="dashboard-widget continue-widget">
+              <div class="widget-heading"><h2 id="continue-heading">Подборка для тебя</h2><a href="#my-list">Все</a></div>
+              <div class="compact-list continue-list" id="continue-list" aria-live="polite">
+                <div class="compact-placeholder">Твоя подборка появится здесь.</div>
+              </div>
+            </section>
+            <div class="sidebar-status">
+              <span class="rail-status-dot"></span>
+              <span id="tmdb-status">Локальная коллекция</span>
+              <span class="sidebar-stat"><b id="stat-total">34</b> тайтлов</span><span id="stat-rated" class="hidden"></span><span id="stat-fav" class="hidden"></span>
+            </div>
+          </aside>
+
+          <div class="dashboard-main">
+            <section class="hero" aria-label="Фильм недели">
+              <div class="hero-art">
+                <div class="hero-image-main"><img src="assets/spiderman-brand-new-day.jpg" alt="Кинематографичный крупный план глаза из Человека-паука: Новый день" loading="eager" fetchpriority="high" decoding="async" /></div>
+                <div class="hero-art-shade"></div>
+                <div class="hero-image-glow"></div>
+                <div class="hero-image-caption"><span>01</span><span>FILMARIUM PICK</span><span>2026</span></div>
+              </div>
+              <div class="hero-content">
+                <div class="hero-kicker"><span class="live-dot"></span> FEATURED THIS WEEK</div>
+                <div class="hero-copy">
+                  <span class="hero-overline">ЧЕЛОВЕК-ПАУК ВОЗВРАЩАЕТСЯ</span>
+                  <h1>Человек-паук: <em>Новый день</em></h1>
+                  <div class="hero-meta"><span>2026</span><i></i><span>Боевик / Приключения</span><i></i><span>Нью-Йорк</span></div>
+                  <p class="hero-text">Питер Паркер живёт один и полностью посвящает себя защите Нью-Йорка. Когда появляется новая угроза, его ждёт перемена, способная изменить всё.</p>
+                  <div class="hero-actions">
+                    <button class="button button-primary" data-action="media" data-id="-1"><span class="play-triangle">▶</span> Смотреть трейлер</button>
+                    <button class="button button-glass" data-action="details" data-id="-1">Подробнее <span>↗</span></button>
+                    <button class="hero-favorite" data-action="favorite" data-id="-1" aria-label="Добавить в избранное">♡</button>
+                  </div>
+                </div>
+                <div class="hero-bottomline"><div class="hero-proof"><span class="proof-avatars"><i>F</i><i>+</i><i>★</i></span><span>Подборка редакции FILMARIUM</span></div><span class="hero-index">01 <b>/</b> 04</span></div>
+              </div>
+            </section>
+
+            <section class="quick-movies" aria-label="Рекомендуемые фильмы">
+              <article class="quick-movie" data-id="2">
+                <img src="https://image.tmdb.org/t/p/w780/rAiYTfKGqDCRIIqo664sY9XZIvQ.jpg" alt="Интерстеллар — кадр из фильма" loading="lazy" />
+                <div class="quick-movie-shade"></div>
+                <div class="quick-movie-info"><div><strong>Интерстеллар</strong><span>2014 · Фантастика</span></div><button data-action="media" data-id="2" aria-label="Открыть трейлер Интерстеллара">▶</button></div>
+                <button class="quick-movie-details" data-action="details" data-id="2" aria-label="Подробнее об Интерстелларе"></button>
+              </article>
+              <article class="quick-movie" data-id="4">
+                <img src="https://image.tmdb.org/t/p/w780/tbhdm8UJAb4ViCTsulYFL3lxMCd.jpg" data-fallback="https://image.tmdb.org/t/p/w500/8tZYtuWezp8JbcsvHYO0O46tFbo.jpg" alt="Безумный Макс — кадр из фильма" loading="lazy" decoding="async" onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;delete this.dataset.fallback}else{this.closest('.quick-movie').classList.add('image-fallback');this.remove()}" />
+                <div class="quick-movie-shade"></div>
+                <div class="quick-movie-info"><div><strong>Безумный Макс</strong><span>2015 · Приключения</span></div><button data-action="media" data-id="4" aria-label="Открыть трейлер Безумного Макса">▶</button></div>
+                <button class="quick-movie-details" data-action="details" data-id="4" aria-label="Подробнее о Безумном Максе"></button>
+              </article>
+              <article class="quick-movie" data-id="6">
+                <img src="https://image.tmdb.org/t/p/w780/hO7KbdvGOtDdeg0W4Y5nKEHeDDh.jpg" alt="Джокер — кадр из фильма" loading="lazy" />
+                <div class="quick-movie-shade"></div>
+                <div class="quick-movie-info"><div><strong>Джокер</strong><span>2019 · Драма</span></div><button data-action="media" data-id="6" aria-label="Открыть трейлер Джокера">▶</button></div>
+                <button class="quick-movie-details" data-action="details" data-id="6" aria-label="Подробнее о Джокере"></button>
+              </article>
+            </section>
+          </div>
+        </section>
+
+        <section class="section catalog-section" id="catalog">
+          <div class="section-heading">
+            <div><div class="eyebrow"><span class="eyebrow-mark">✳</span> DISCOVER SOMETHING NEW</div><h2>Фильмы и <em>сериалы</em></h2><p class="section-subtitle">Выбирай историю под настроение и сохраняй то, что понравилось.</p></div>
+            <div class="heading-actions"><button class="button button-soft" id="load-tmdb">Загрузить ещё <span>↻</span></button><button class="button button-outline" id="open-add-secondary" onclick="document.getElementById('open-add').click()">＋ Добавить своё</button></div>
+          </div>
+          <div class="catalog-tools">
+            <div class="search-wrap">
+              <label class="search-box" for="search-input"><span class="search-icon">⌕</span><input id="search-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggestions" aria-activedescendant="" placeholder="Фильм, сериал, жанр или год…" autocomplete="off" /><kbd>⌘K</kbd></label>
+              <div class="search-suggestions hidden" id="search-suggestions" role="listbox" aria-label="Подсказки поиска"></div>
+            </div>
+            <div class="filter-tabs" role="group" aria-label="Тип контента"><button class="filter-tab active" data-type="all">Всё</button><button class="filter-tab" data-type="Фильм">Фильмы</button><button class="filter-tab" data-type="Сериал">Сериалы</button></div>
+            <select class="sort-select" id="sort-select" aria-label="Сортировка"><option value="popular">Популярные</option><option value="title">По названию</option><option value="year">Сначала новые</option><option value="rating">По моей оценке</option></select>
+          </div>
+          <div class="genre-strip"><div class="genre-caption">ЖАНРЫ</div><div class="genre-row" id="genre-filters" aria-label="Фильтр по жанру">
+            <button class="genre-chip active" data-genre="all">Все жанры</button><button class="genre-chip" data-genre="Фантастика">Фантастика</button><button class="genre-chip" data-genre="Драма">Драма</button><button class="genre-chip" data-genre="Триллер">Триллер</button><button class="genre-chip" data-genre="Приключения">Приключения</button><button class="genre-chip" data-genre="Фэнтези">Фэнтези</button><button class="genre-chip" data-genre="Криминал">Криминал</button><button class="genre-chip" data-genre="Детектив">Детектив</button><button class="genre-chip" data-genre="Ужасы">Ужасы</button><button class="genre-chip" data-genre="Комедия">Комедия</button><button class="genre-chip" data-genre="Анимация">Анимация</button><button class="genre-chip" data-genre="История">История</button>
+          </div></div>
+          <div class="catalog-toolbar"><div class="catalog-meta"><span id="results-count">34 произведения</span><span class="meta-note" id="catalog-note">FILMARIUM COLLECTION</span></div><span class="catalog-tip">Открой карточку, чтобы посмотреть детали <span>↘</span></span></div>
+          <div class="movie-grid" id="movie-grid" aria-live="polite"></div>
+          <div class="catalog-load-more"><button class="button button-soft hidden" id="show-more-movies" type="button">Показать ещё <span>＋</span></button></div>
+          <div class="empty-state hidden" id="empty-state"><div class="empty-icon">⌕</div><h3>Пока ничего не найдено</h3><p>Попробуй изменить запрос или выбрать другой жанр.</p><button class="text-button" id="reset-filters">Сбросить фильтры ↗</button></div>
+        </section>
+
+        <section class="section collection-section" id="my-list">
+          <div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-mark">♡</span> YOUR PERSONAL PICKS</div><h2>Моя <em>коллекция</em></h2><p class="section-subtitle">Сохраняй то, что хочется пересматривать.</p></div><div class="collection-count" id="collection-count">0 сохранено</div></div>
+          <div class="collection-panel" id="collection-panel"><div class="collection-empty"><div class="collection-empty-mark">♡</div><div><h3>Твоя коллекция начинается здесь</h3><p>Добавляй любимые фильмы и сериалы, чтобы они всегда были под рукой.</p></div><a href="#catalog" class="text-button">Найти первый фильм ↗</a></div></div>
+        </section>
+
+        <section class="section tier-section" id="tier-list">
+          <div class="section-heading tier-heading"><div><div class="eyebrow"><span class="eyebrow-mark">▤</span> YOUR PERSONAL RANKING</div><h2>Собери свой <em>топ-лист</em></h2><p class="section-subtitle">Распредели фильмы и сериалы по уровням — так, как считаешь именно ты.</p></div><div class="tier-tools"><input id="tier-name" class="tier-name-input" type="text" maxlength="32" value="Мой личный топ" aria-label="Название тир-листа" /><button class="button button-soft button-small" id="share-tier">Поделиться ссылкой</button><button class="button button-primary button-small" id="save-tier">Экспортировать ↗</button></div></div>
+          <div class="tier-board" id="tier-board">
+            <div class="tier-row" data-tier="S"><div class="tier-label tier-s"><strong>S</strong><span>Шедевр</span></div><div class="tier-drop" data-tier="S"><span class="drop-hint">Перетащи сюда</span></div></div>
+            <div class="tier-row" data-tier="A"><div class="tier-label tier-a"><strong>A</strong><span>Отлично</span></div><div class="tier-drop" data-tier="A"><span class="drop-hint">Перетащи сюда</span></div></div>
+            <div class="tier-row" data-tier="B"><div class="tier-label tier-b"><strong>B</strong><span>Хорошо</span></div><div class="tier-drop" data-tier="B"><span class="drop-hint">Перетащи сюда</span></div></div>
+            <div class="tier-row" data-tier="C"><div class="tier-label tier-c"><strong>C</strong><span>Нормально</span></div><div class="tier-drop" data-tier="C"><span class="drop-hint">Перетащи сюда</span></div></div>
+            <div class="tier-row" data-tier="D"><div class="tier-label tier-d"><strong>D</strong><span>Слабовато</span></div><div class="tier-drop" data-tier="D"><span class="drop-hint">Перетащи сюда</span></div></div>
+          </div>
+          <div class="tier-bank-wrap"><div class="bank-heading"><div><h3>Библиотека</h3><p>Выбери карточку или перетащи её в нужный уровень</p></div><span id="bank-count">34 доступно</span></div><div class="tier-bank" id="tier-bank"></div></div>
+          <div class="tier-footer"><span class="tier-status" id="tier-status">Изменения сохраняются автоматически в этом браузере.</span><button class="text-button danger-text" id="clear-tier">Очистить рейтинг</button></div>
+        </section>
+      </main>
+
+      <footer class="footer"><a class="brand footer-brand" href="#home"><span class="brand-mark"><span></span><span></span><span></span></span><span class="brand-word">FILMARIUM<span class="brand-dot">.</span></span></a><span>Твоя личная киновселенная · 2026</span><span class="tmdb-attribution">This product uses the TMDB API but is not endorsed or certified by TMDB.</span></footer>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-backdrop" role="presentation"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" id="modal-close" aria-label="Закрыть">×</button><div id="modal-content"></div></section></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="supabase-config.js"></script>
+  <script defer src="app.js"></script>
+  <script>
+    // Dashboard previews are generated from the live catalogue, so all quick actions stay connected.
+    (() => {
+      const movieGrid = document.getElementById('movie-grid');
+      const trending = document.getElementById('trending-list');
+      const continuing = document.getElementById('continue-list');
+      const esc = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const cardData = card => ({
+        id: card.dataset.id,
+        title: card.querySelector('.movie-name')?.textContent || 'Фильм',
+        meta: card.querySelector('.movie-sub')?.textContent || '',
+        image: card.querySelector('.cover-image')?.getAttribute('src') || ''
+      });
+      const makeList = (container, entries) => {
+        if (!entries.length) { container.innerHTML = '<div class="compact-placeholder">Здесь пока пусто.</div>'; return; }
+        container.innerHTML = entries.map(item => `<div class="compact-film"><button class="compact-film-main" data-action="details" data-id="${esc(item.id)}"><img src="${esc(item.image)}" alt="" loading="lazy"><span><strong>${esc(item.title)}</strong><small>${esc(item.meta)}</small></span></button><button class="compact-play" data-action="media" data-id="${esc(item.id)}" aria-label="Открыть трейлер: ${esc(item.title)}">▶</button></div>`).join('');
+      };
+      const refresh = () => {
+        const cards = [...movieGrid.querySelectorAll('.movie-card')].map(cardData);
+        makeList(trending, cards.slice(0, 3));
+        const favorites = [...document.querySelectorAll('#collection-panel .movie-card')].map(cardData);
+        const fallback = cards.slice(4, 7).length ? cards.slice(4, 7) : cards.slice(0, 3);
+        const saved = favorites.length ? favorites.slice(0, 3) : fallback;
+        document.getElementById('continue-heading').textContent = favorites.length ? 'Мой список' : 'Подборка для тебя';
+        makeList(continuing, saved);
+      };
+      let refreshFrame = 0;
+      const scheduleRefresh = () => {
+        if (refreshFrame) return;
+        refreshFrame = requestAnimationFrame(() => {
+          refreshFrame = 0;
+          refresh();
+        });
+      };
+      refresh();
+      const observer = new MutationObserver(scheduleRefresh);
+      observer.observe(movieGrid, { childList: true, subtree: true });
+      const collection = document.getElementById('collection-panel');
+      observer.observe(collection, { childList: true, subtree: true });
+      document.querySelectorAll('[data-top-filter]').forEach(button => button.addEventListener('click', () => {
+        const filter = button.dataset.topFilter;
+        document.querySelectorAll('[data-top-filter]').forEach(item => item.classList.toggle('active', item === button));
+        if (filter === 'all' || filter === 'more') document.querySelector('.filter-tab[data-type="all"]')?.click();
+        else if (filter === 'movie') document.querySelector('.filter-tab[data-type="Фильм"]')?.click();
+        else document.querySelector(`.genre-chip[data-genre="${CSS.escape(filter)}"]`)?.click();
+        document.getElementById('catalog').scrollIntoView({behavior:'smooth'});
+      }));
+    })();
+  </script>
+</body>
+</html>
