@@ -249,6 +249,10 @@ async function initializeSupabaseAuth(){
   if(error){showToast('Не удалось проверить сеанс');return;}
   await syncAuthUser(data.session?.user||null);
 }
+function accountReturnUrl(){
+  if (location.protocol === 'file:') return 'https://wakizashiru-sys.github.io/filmarium/';
+  return location.origin + location.pathname;
+}
 function authErrorText(error){const message=String(error?.message||'');if(/invalid login credentials/i.test(message))return 'Неверная почта или пароль.';if(/user already registered/i.test(message))return 'Для этой почты уже создан аккаунт. Попробуй войти.';if(/password should be at least/i.test(message))return 'Пароль должен содержать не менее 8 символов.';return message||'Не удалось выполнить запрос. Попробуй ещё раз.';}
 function openAccountModal(mode='register',notice=''){
   if(authUser&&mode!=='reset'){
@@ -274,7 +278,7 @@ function openAccountModal(mode='register',notice=''){
       if(registering){
         const name=form.elements.name.value.trim();const password=form.elements.password.value;
         if(password!==form.elements.confirm.value){openAccountModal('register','Пароли не совпадают.');return;}
-        const {data,error}=await supabaseClient.auth.signUp({email:form.elements.email.value.trim(),password,options:{data:{display_name:name},emailRedirectTo:location.href.split('#')[0]}});
+        const {data,error}=await supabaseClient.auth.signUp({email:form.elements.email.value.trim(),password,options:{data:{display_name:name},emailRedirectTo:accountReturnUrl()}});
         if(error)throw error;
         if(data.session){closeModal();showToast('Аккаунт создан');}
         else openAccountModal('login','Аккаунт создан. Открой письмо и подтверди почту, затем войди.');
@@ -282,7 +286,7 @@ function openAccountModal(mode='register',notice=''){
         const {error}=await supabaseClient.auth.signInWithPassword({email:form.elements.email.value.trim(),password:form.elements.password.value});if(error)throw error;
         closeModal();showToast('Вход выполнен');
       }else if(recovering){
-        const {error}=await supabaseClient.auth.resetPasswordForEmail(form.elements.email.value.trim(),{redirectTo:location.href.split('#')[0]});if(error)throw error;
+        const {error}=await supabaseClient.auth.resetPasswordForEmail(form.elements.email.value.trim(),{redirectTo:accountReturnUrl()});if(error)throw error;
         openAccountModal('login','Если адрес зарегистрирован, на него придёт ссылка для сброса пароля.');
       }else if(resetting){
         if(form.elements.password.value!==form.elements.confirm.value){openAccountModal('reset','Пароли не совпадают.');return;}
@@ -290,7 +294,7 @@ function openAccountModal(mode='register',notice=''){
         closeModal();showToast('Пароль обновлён');
       }
     }catch(error){openAccountModal(mode,authErrorText(error));}
-    finally{if(document.getElementById('account-form')){const button=document.querySelector('#account-form [type="submit"]');if(button){button.disabled=false;button.textContent=submitLabel;}}}
+    finally{if(form.isConnected){submit.disabled=false;submit.textContent=submitLabel;}}
   });
 }
 function toggleFavorite(id){id=Number(id);state.favorites=state.favorites.includes(id)?state.favorites.filter(x=>x!==id):[...state.favorites,id];persist();renderCatalog();renderCollection();showToast(state.favorites.includes(id)?'Добавлено в избранное':'Удалено из избранного');}
