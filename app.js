@@ -244,14 +244,33 @@ function renderProfile() {
   const rated = state.movies.map(movie => ({movie, entry:ratingEntry(movie)}))
     .filter(({entry}) => entry?.score)
     .sort((a,b) => String(b.entry.updatedAt || '').localeCompare(String(a.entry.updatedAt || '')));
-  const reviews = rated.map(({movie,entry}) => `<article><header><strong>${esc(movie.title)}</strong><b>${esc(entry.score)}/10</b></header>${entry.comment ? '<p>' + esc(entry.comment) + '</p>' : ''}</article>`).join('');
+  const name = accountDisplayName() || 'Гость';
+  const initial = Array.from(name)[0].toLocaleUpperCase('ru');
+  const reviews = rated.map(({movie,entry}) => `<article class="profile-review">
+    <div class="review-poster" aria-hidden="true">${movie.poster ? `<img src="${esc(movie.poster)}" alt="" loading="lazy" onerror="this.hidden=true">` : ''}</div>
+    <div class="review-copy"><header><strong>${esc(movie.title)}</strong><span class="review-score">${esc(entry.score)}<small>/10</small></span></header>
+    <small>${[movie.year,movie.genre].filter(Boolean).map(esc).join(' · ')}</small>
+    ${entry.comment ? '<p>' + esc(entry.comment) + '</p>' : ''}</div></article>`).join('');
   const current = profileTierRows(state.tier);
   const saved = state.savedTiers.map(list => `<details><summary>${esc(list.name)}</summary><ul>${profileTierRows(list.tier)}</ul></details>`).join('');
-  openModal(`<section class="personal-profile"><header><p class="modal-kicker">Мой профиль</p>
-    <h3 id="modal-title">${esc(accountDisplayName() || 'Гость')} <small>${esc(rank.name)}</small></h3>
-    <p>Оценок: ${rated.length} · Отзывов: ${rank.count}</p>
-    ${rank.next ? '<progress aria-label="Прогресс ранга" value="' + rank.count + '" max="' + rank.next[0] + '"></progress><p>До ранга «' + rank.next[1] + '» — ещё ' + (rank.next[0]-rank.count) + ' ' + plural(rank.next[0]-rank.count,'отзыв','отзыва','отзывов') + '.</p>' : '<p>Высший ранг достигнут.</p>'}
-    </header><h4>Оценки и отзывы</h4>${reviews || '<p>Пока нет оценок. Выбери фильм в каталоге и нажми «Оценить».</p>'}
+  const remaining = rank.next ? rank.next[0] - rank.count : 0;
+  openModal(`<section class="personal-profile">
+    <header class="profile-identity">
+      <div class="profile-avatar" aria-hidden="true">${esc(initial)}</div>
+      <div><p class="modal-kicker">Мой профиль</p><h3 id="modal-title">${esc(name)}</h3>
+      <span class="profile-badge">${esc(rank.name)}</span></div>
+    </header>
+    <div class="profile-numbers">
+      <div><b>${rated.length}</b><span>Оценки</span></div>
+      <div><b>${rank.count}</b><span>Отзывы</span></div>
+      <div><b>${state.favorites.length}</b><span>В избранном</span></div>
+    </div>
+    <div class="profile-level">
+      ${rank.next ? `<div><strong>Следующий ранг · ${esc(rank.next[1])}</strong><span>${rank.count} / ${rank.next[0]}</span></div>
+        <progress aria-label="Прогресс ранга" value="${rank.count}" max="${rank.next[0]}"></progress>
+        <small>Ещё ${remaining} ${plural(remaining,'отзыв','отзыва','отзывов')} до повышения</small>` : '<strong>Высший ранг достигнут</strong>'}
+    </div>
+    <h4>Оценки и отзывы</h4>${reviews || '<p class="profile-empty">Здесь появятся твои оценки и отзывы. В каталоге выбери фильм и нажми «Оценить».</p>'}
     <h4>Мои тир-листы</h4>${current ? '<details open><summary>' + esc(state.tierName) + ' · текущий</summary><ul>' + current + '</ul></details>' : ''}
     ${saved || (current ? '' : '<p>Пока нет тир-листов.</p>')}
     <a class="text-button" id="profile-board" href="#tier-list">Открыть редактор тир-листа ↗</a>
