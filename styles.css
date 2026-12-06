@@ -540,3 +540,18 @@ body[data-theme="light"] .topbar{background:rgba(255,255,255,.96)}
 @supports (height:100dvh){
   @media (max-width:720px){.modal{max-height:calc(100dvh - 24px)}}
 }
+
+.top-actions .profile-chip {display:block;width:auto;max-width:min(36vw,230px);padding:0 12px;border-radius:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal:has(.personal-profile) {width:min(600px,100%)}
+.personal-profile h3 {overflow-wrap:anywhere}
+.personal-profile h3 small {display:inline-block;padding:4px 9px;border:1px solid var(--line-strong);border-radius:16px;font:600 12px var(--font);vertical-align:middle}
+.personal-profile h4 {margin:24px 0 8px;font-size:17px}
+.personal-profile p {margin:6px 0;color:var(--muted);overflow-wrap:anywhere}
+.personal-profile progress {width:100%;height:6px;accent-color:white}
+.personal-profile article,.personal-profile details {padding:10px 0;border-top:1px solid var(--line)}
+.personal-profile article header {display:flex;justify-content:space-between;gap:12px}
+.personal-profile article header b {white-space:nowrap}
+.personal-profile summary {cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.personal-profile ul {list-style:none;padding:0;margin:6px 0}
+.personal-profile li b {display:inline-block;min-width:24px}
+.personal-profile .text-button {display:inline-block;margin:10px 0}

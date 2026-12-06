@@ -81,14 +81,14 @@ function normalizeState(saved){
     const mergedMovies = initialMovies.map(movie=>({...movie,...(savedById.get(movie.id)||{})}));
     const knownIds = new Set(initialMovies.map(movie=>movie.id));
     savedMovies.forEach(movie=>{if(!knownIds.has(Number(movie.id)))mergedMovies.push(movie);});
-    return {movies:mergedMovies,favorites:Array.isArray(saved.favorites)?saved.favorites:[],ratings:saved.ratings||{},tier:saved.tier||{S:[],A:[],B:[],C:[],D:[]},tierName:saved.tierName||'Мой личный топ',watched:saved.watched||[]};
-  }catch(e){return {movies:initialMovies,favorites:[],ratings:{},tier:{S:[],A:[],B:[],C:[],D:[]},tierName:'Мой личный топ',watched:[]};}
+    return {savedTiers:Array.isArray(saved.savedTiers)?saved.savedTiers:[],movies:mergedMovies,favorites:Array.isArray(saved.favorites)?saved.favorites:[],ratings:saved.ratings||{},tier:saved.tier||{S:[],A:[],B:[],C:[],D:[]},tierName:saved.tierName||'Мой личный топ',watched:saved.watched||[]};
+  }catch(e){return {savedTiers:[],movies:initialMovies,favorites:[],ratings:{},tier:{S:[],A:[],B:[],C:[],D:[]},tierName:'Мой личный топ',watched:[]};}
 }
 function currentStateKey(){return authUser?`${STORE}_${authUser.id}`:STORE;}
 function persist(){
   try{localStorage.setItem(currentStateKey(),JSON.stringify(state));}catch(e){showToast('Не удалось сохранить данные браузера');}
   updateStats();
-  if(authUser&&supabaseClient&&authDataReady){clearTimeout(authSaveTimer);authSaveTimer=setTimeout(async()=>{const {error}=await supabaseClient.from('filmarium_user_data').upsert({user_id:authUser.id,payload:state});if(error)showToast('Не удалось синхронизировать данные аккаунта');},700);}
+  if(authUser&&supabaseClient&&authDataReady){const userId=authUser.id;const payload=state;clearTimeout(authSaveTimer);authSaveTimer=setTimeout(async()=>{const {error}=await supabaseClient.from('filmarium_user_data').upsert({user_id:userId,payload});if(error)showToast('Не удалось синхронизировать данные аккаунта');},700);}
 }
 function esc(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function movieById(id){return state.movies.find(m=>m.id===Number(id));}
@@ -218,13 +218,58 @@ function openModal(html){document.getElementById('modal-content').innerHTML=html
 function closeModal(){document.getElementById('modal-backdrop').classList.add('hidden');document.body.style.overflow='';}
 function authConfigReady(){const config=window.FILMARIUM_SUPABASE_CONFIG||{};return Boolean(window.supabase?.createClient&&config.url&&config.anonKey&&!config.url.includes('YOUR_')&&!config.anonKey.includes('YOUR_'));}
 function accountDisplayName(user=authUser){return String(user?.user_metadata?.display_name||user?.email||'').trim();}
-function updateProfileChip(){const chip=document.getElementById('profile-chip');if(!chip)return;const name=accountDisplayName();chip.textContent=authUser?(name.charAt(0).toLocaleUpperCase('ru')||'F'):'F';chip.title=authUser?`${name} · Профиль`:'Регистрация или вход';chip.setAttribute('aria-label',chip.title);}
-function renderUserState(){renderCatalog();renderCollection();renderTier();updateStats();}
+const profileRanks = [
+  [0,'Зритель'], [1,'Рецензент'], [5,'Киноман'], [10,'Кинокритик'],
+  [25,'Эксперт'], [50,'Легенда кино']
+];
+function profileLevel() {
+  const count = Object.values(state.ratings).filter(entry => String(entry?.comment || '').trim()).length;
+  const active = profileRanks.filter(([minimum]) => count >= minimum).pop();
+  return {count, name:active[1], next:profileRanks.find(([minimum]) => minimum > count)};
+}
+function updateProfileChip() {
+  const chip = document.getElementById('profile-chip');
+  chip.textContent = authUser ? accountDisplayName() + ' · ' + profileLevel().name : 'Мой профиль';
+  chip.title = 'Открыть мой профиль';
+  chip.setAttribute('aria-label',chip.title);
+}
+function profileTierRows(tier) {
+  return ['S','A','B','C','D'].map(level => {
+    const titles = (tier?.[level] || []).map(id => movieById(id)?.title).filter(Boolean);
+    return titles.length ? '<li><b>' + level + '</b> ' + titles.map(esc).join(' · ') + '</li>' : '';
+  }).join('');
+}
+function renderProfile() {
+  const rank = profileLevel();
+  const rated = state.movies.map(movie => ({movie, entry:ratingEntry(movie)}))
+    .filter(({entry}) => entry?.score)
+    .sort((a,b) => String(b.entry.updatedAt || '').localeCompare(String(a.entry.updatedAt || '')));
+  const reviews = rated.map(({movie,entry}) => `<article><header><strong>${esc(movie.title)}</strong><b>${esc(entry.score)}/10</b></header>${entry.comment ? '<p>' + esc(entry.comment) + '</p>' : ''}</article>`).join('');
+  const current = profileTierRows(state.tier);
+  const saved = state.savedTiers.map(list => `<details><summary>${esc(list.name)}</summary><ul>${profileTierRows(list.tier)}</ul></details>`).join('');
+  openModal(`<section class="personal-profile"><header><p class="modal-kicker">Мой профиль</p>
+    <h3 id="modal-title">${esc(accountDisplayName() || 'Гость')} <small>${esc(rank.name)}</small></h3>
+    <p>Оценок: ${rated.length} · Отзывов: ${rank.count}</p>
+    ${rank.next ? '<progress aria-label="Прогресс ранга" value="' + rank.count + '" max="' + rank.next[0] + '"></progress><p>До ранга «' + rank.next[1] + '» — ещё ' + (rank.next[0]-rank.count) + ' ' + plural(rank.next[0]-rank.count,'отзыв','отзыва','отзывов') + '.</p>' : '<p>Высший ранг достигнут.</p>'}
+    </header><h4>Оценки и отзывы</h4>${reviews || '<p>Пока нет оценок. Выбери фильм в каталоге и нажми «Оценить».</p>'}
+    <h4>Мои тир-листы</h4>${current ? '<details open><summary>' + esc(state.tierName) + ' · текущий</summary><ul>' + current + '</ul></details>' : ''}
+    ${saved || (current ? '' : '<p>Пока нет тир-листов.</p>')}
+    <a class="text-button" id="profile-board" href="#tier-list">Открыть редактор тир-листа ↗</a>
+    <button class="button button-outline modal-submit" id="profile-account">${authUser ? 'Выйти из аккаунта' : 'Войти или зарегистрироваться'}</button>
+    </section>`);
+  document.getElementById('profile-board').addEventListener('click',closeModal);
+  document.getElementById('profile-account').addEventListener('click',async () => {
+    if (!authUser) {openAccountModal();return;}
+    const {error} = await supabaseClient.auth.signOut();
+    if (error) showToast(authErrorText(error)); else closeModal();
+  });
+}
+function renderUserState(){updateProfileChip();updateStats();renderCatalog();renderCollection();renderTier();if(document.querySelector('.personal-profile')&&!document.getElementById('modal-backdrop').classList.contains('hidden')) renderProfile();}
 async function syncAuthUser(user){
   const changeId=++authStateChangeId;const nextId=user?.id||null;const previousId=authUser?.id||null;
   if(nextId===previousId){authUser=user||null;updateProfileChip();return;}
   authDataReady=false;authUser=user||null;updateProfileChip();
-  if(!user){state=loadState();renderUserState();return;}
+  state=user?loadStateFromStorage(currentStateKey()):loadState();renderUserState();if(!user)return;
   try{
     const {data,error}=await supabaseClient.from('filmarium_user_data').select('payload').eq('user_id',user.id).maybeSingle();
     if(changeId!==authStateChangeId)return;
@@ -255,10 +300,7 @@ function accountReturnUrl(){
 }
 function authErrorText(error){const message=String(error?.message||'');if(/invalid login credentials/i.test(message))return 'Неверная почта или пароль.';if(/user already registered/i.test(message))return 'Для этой почты уже создан аккаунт. Попробуй войти.';if(/password should be at least/i.test(message))return 'Пароль должен содержать не менее 8 символов.';return message||'Не удалось выполнить запрос. Попробуй ещё раз.';}
 function openAccountModal(mode='register',notice=''){
-  if(authUser&&mode!=='reset'){
-    const name=accountDisplayName();openModal(`<div class="modal-kicker">ПРОФИЛЬ FILMARIUM</div><h3>Привет, ${esc(name)}!</h3><p class="modal-lead">Аккаунт подтверждён через Supabase. Твои оценки, избранное и тир-лист синхронизируются с аккаунтом.</p><button class="button button-primary modal-submit" id="account-logout">Выйти из аккаунта</button>`);
-    document.getElementById('account-logout').addEventListener('click',async()=>{const {error}=await supabaseClient.auth.signOut();if(error)showToast(authErrorText(error));else{closeModal();showToast('Ты вышел из аккаунта');}});return;
-  }
+  if(authUser&&mode!=='reset'){renderProfile();return;}
   if(!authConfigReady()){
     openModal(`<div class="modal-kicker">FILMARIUM · РЕГИСТРАЦИЯ</div><h3>Нужно подключить Supabase</h3><p class="modal-lead">Регистрация появится после настройки проекта Supabase и добавления его URL и публичного ключа в файл <code>supabase-config.js</code>.</p><p class="account-local-note">В проект уже добавлены клиент авторизации, изоляция пользовательских данных и SQL-схема. Нужны данные проекта для включения.</p>`);return;
   }
@@ -304,7 +346,7 @@ function openRating(id){
   openModal(`<div class="modal-kicker">ТВОЁ МНЕНИЕ ИМЕЕТ ЗНАЧЕНИЕ</div><h3>Оценить историю</h3><p class="modal-lead">${esc(movie.title)} · ${movie.year}</p><div class="rating-question">Как тебе этот фильм или сериал?</div><div class="rating-choice">${Array.from({length:10},(_,i)=>`<button class="rating-number ${current===i+1?'active':''}" data-rating="${i+1}">${i+1}</button>`).join('')}</div><div class="rating-scale"><span>Не понравилось</span><span>Шедевр</span></div><div class="form-field comment-field"><label for="rating-comment">ТВОЙ КОММЕНТАРИЙ</label><textarea id="rating-comment" rows="4" maxlength="500" placeholder="Что запомнилось? Чем зацепила история?">${esc(previous?.comment||'')}</textarea><div class="comment-hint"><span>Можно оставить короткую заметку к оценке</span><span id="comment-counter">${(previous?.comment||'').length}/500</span></div></div><button class="button button-primary modal-submit" id="save-rating" ${current?'':'disabled'}>Сохранить отзыв</button>`);
   document.querySelectorAll('[data-rating]').forEach(btn=>btn.addEventListener('click',()=>{value=Number(btn.dataset.rating);document.querySelectorAll('[data-rating]').forEach(b=>b.classList.toggle('active',Number(b.dataset.rating)===value));document.getElementById('save-rating').disabled=false;}));
   const comment=document.getElementById('rating-comment');comment.addEventListener('input',()=>{document.getElementById('comment-counter').textContent=`${comment.value.length}/500`;});
-  document.getElementById('save-rating').addEventListener('click',()=>{if(!value)return;state.ratings[movie.id]={score:value,comment:comment.value.trim(),updatedAt:new Date().toISOString()};persist();renderCatalog();renderCollection();renderTier();closeModal();showToast(`Оценка ${value}/10 сохранена`);});
+  document.getElementById('save-rating').addEventListener('click',()=>{if(!value)return;const previousRank=profileLevel().name;state.ratings[movie.id]={score:value,comment:comment.value.trim(),updatedAt:new Date().toISOString()};persist();renderCatalog();renderCollection();renderTier();closeModal();updateProfileChip();const rank=profileLevel().name;showToast(rank!==previousRank && comment.value.trim() ? `Новый ранг: ${rank}` : `Оценка ${value}/10 сохранена`);});
 }
 function openDetails(id){
   const m=movieById(id);if(!m)return;const entry=ratingEntry(m);const own=entry?.score;
@@ -546,11 +588,18 @@ document.getElementById('open-add').addEventListener('click',openAddMovie);
 document.getElementById('open-tmdb').addEventListener('click',openTMDBSettings);
 document.getElementById('load-tmdb').addEventListener('click',()=>loadOnlineCatalog(true));
 document.getElementById('theme-toggle').addEventListener('click',toggleTheme);
-document.getElementById('profile-chip').addEventListener('click',()=>openAccountModal());
+document.getElementById('profile-chip').addEventListener('click',renderProfile);
 document.getElementById('modal-close').addEventListener('click',closeModal);
 document.getElementById('modal-backdrop').addEventListener('click',e=>{if(e.target.id==='modal-backdrop')closeModal();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('focus-search').click();}});
 document.getElementById('tier-name').addEventListener('input',e=>{state.tierName=e.target.value;persist();});
+document.getElementById('save-profile-tier').addEventListener('click', () => {
+  if (!profileTierRows(state.tier)) {showToast('Сначала добавь фильмы в тир-лист');return;}
+  const name = state.tierName.trim() || 'Мой личный топ';
+  const snapshot = {name,tier:structuredClone(state.tier)};
+  state.savedTiers = [snapshot,...state.savedTiers.filter(list => list.name !== name)];
+  persist();showToast('Тир-лист сохранён в профиле');
+});
 document.getElementById('save-tier').addEventListener('click',exportTier);
 document.getElementById('clear-tier').addEventListener('click',()=>{if(!confirm('Точно очистить все уровни тир-листа?'))return;state.tier={S:[],A:[],B:[],C:[],D:[]};selectedTierMovie=null;persist();renderTier();showToast('Тир-лист очищен');});
 
