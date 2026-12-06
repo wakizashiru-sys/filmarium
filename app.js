@@ -1,5 +1,5 @@
 const poster = path => `https://image.tmdb.org/t/p/w500/${path}`;
-const FEATURED_MOVIE_ID = -1;
+const SPIDER_MAN_ID = -1;
 
 const initialMovies = [
   {id:1,title:'Дюна: Часть вторая',year:2024,type:'Фильм',genre:'Фантастика',genres:['Фантастика','Приключения','Драма'],score:8.8,poster:poster('1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg'),backdrop:'https://image.tmdb.org/t/p/w780/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg',duration:'2 ч 46 мин',description:'Пол Атрейдес объединяется с фременами и продолжает путь к исполнению своего предназначения. Масштабная история о власти, выборе и цене пророчества.'},
@@ -36,12 +36,11 @@ const initialMovies = [
   {id:32,title:'Шерлок Холмс',year:2009,type:'Фильм',genre:'Детектив',genres:['Детектив','Приключения','Боевик'],score:7.6,poster:poster('momkkuWburNTqKBF6ez7rvhYVhE.jpg'),duration:'2 ч 8 мин',description:'Шерлок Холмс и доктор Ватсон расследуют загадочное дело, в котором логика сталкивается с мистификацией.'},
   {id:33,title:'Сияние',year:1980,type:'Фильм',genre:'Ужасы',genres:['Ужасы','Триллер','Драма'],score:8.4,poster:'https://www.originalfilmart.com/cdn/shop/files/the_shining_1980_original_film_art_5000x.webp?v=1685732868',duration:'2 ч 26 мин',description:'Писатель приезжает с семьёй в уединённый отель на зимний сезон. Постепенно атмосфера изоляции и тайны меняет привычный уклад жизни.'},
   {id:34,title:'Сайлент Хилл',year:2006,type:'Фильм',genre:'Ужасы',genres:['Ужасы','Мистика','Триллер'],score:6.5,poster:'https://cdn11.bigcommerce.com/s-ydriczk/images/stencil/1500x1500/products/87270/88389/Silent-Hill-Original-movie-poster-buy-now-at-starstills__71932.1420569778.jpg?c=2&imbypass=on',duration:'2 ч 5 мин',description:'Мать отправляется в загадочный город, чтобы найти ответы о прошлом дочери. Мрачная атмосфера и тайны города становятся частью психологического хоррора.'},
-  {id:FEATURED_MOVIE_ID,title:'Человек-паук: Новый день',originalTitle:'Spider-Man: Brand New Day',year:2026,type:'Фильм',genre:'Боевик',genres:['Боевик','Приключения'],score:0,poster:'assets/spiderman-brand-new-day.jpg',backdrop:'assets/spiderman-brand-new-day.jpg',duration:'',description:'Питер Паркер живёт один и полностью посвящает себя защите Нью-Йорка. Когда появляется новая угроза, его ждёт перемена, способная изменить всё.'}
+  {id:SPIDER_MAN_ID,title:'Человек-паук: Новый день',originalTitle:'Spider-Man: Brand New Day',year:2026,type:'Фильм',genre:'Боевик',genres:['Боевик','Приключения'],score:0,poster:'assets/spiderman-brand-new-day.jpg',backdrop:'assets/spiderman-brand-new-day.jpg',duration:'',description:'Питер Паркер живёт один и полностью посвящает себя защите Нью-Йорка. Когда появляется новая угроза, его ждёт перемена, способная изменить всё.'}
 ];
 
 const STORE = 'filmarium_v1';
 const TMDB_IMAGE = 'https://image.tmdb.org/t/p/';
-const THEME_KEY = 'filmarium_theme';
 const genreNames = {
   28:'Боевик',12:'Приключения',16:'Анимация',35:'Комедия',80:'Криминал',99:'Документальный',18:'Драма',10751:'Семейный',14:'Фэнтези',36:'История',27:'Ужасы',10402:'Музыка',9648:'Детектив',10749:'Мелодрама',878:'Фантастика',10770:'ТВ-фильм',53:'Триллер',10752:'Военный',37:'Вестерн',
   10759:'Боевик',10762:'Детский',10763:'Новости',10764:'Реалити',10765:'Фантастика',10766:'Драма',10767:'Ток-шоу',10768:'Военный'
@@ -57,7 +56,7 @@ let authStateChangeId = 0;
 let authDataReady = false;
 let state = loadState();
 let activeType = 'all';
-let activeGenre = 'all';
+const genreSelect = document.getElementById('genre-select');
 let searchTerm = '';
 let searchActiveIndex = -1;
 let visibleMoviesLimit = 12;
@@ -84,7 +83,7 @@ function normalizeState(saved){
 function currentStateKey(){return authUser?`${STORE}_${authUser.id}`:STORE;}
 function persist(){
   try{localStorage.setItem(currentStateKey(),JSON.stringify(state));}catch(e){showToast('Не удалось сохранить данные браузера');}
-  updateStats();
+  
   if(authUser&&supabaseClient&&authDataReady){const userId=authUser.id;const payload=state;clearTimeout(authSaveTimer);authSaveTimer=setTimeout(async()=>{const {error}=await supabaseClient.from('filmarium_user_data').upsert({user_id:userId,payload});if(error)showToast('Не удалось синхронизировать данные аккаунта');},700);}
 }
 function esc(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
@@ -157,17 +156,17 @@ function chooseSearchSuggestion(id){
   const movie=movieById(id);if(!movie)return;
   searchTerm=movie.title;
   const input=document.getElementById('search-input');input.value=movie.title;
-  activeType='all';activeGenre='all';
+  activeType='all';genreSelect.value='all';
   visibleMoviesLimit=12;
   document.querySelectorAll('.filter-tab').forEach(button=>button.classList.toggle('active',button.dataset.type==='all'));
-  document.querySelectorAll('.genre-chip').forEach(button=>button.classList.toggle('active',button.dataset.genre==='all'));
+  
   renderCatalog();input.focus();hideSearchPopup();
 }
 function renderCatalog(){
   const query=searchTerm.trim();
   let list=state.movies.filter(m=>{
     const matchesType=activeType==='all'||m.type===activeType;
-    const matchesGenre=activeGenre==='all'||(m.genres||[m.genre]).includes(activeGenre);
+    const matchesGenre=genreSelect.value==='all'||(m.genres||[m.genre]).includes(genreSelect.value);
     return matchesType&&matchesGenre&&Number.isFinite(searchRank(m,query));
   });
   const sort=document.getElementById('sort-select').value;
@@ -196,20 +195,68 @@ function renderCollection(){
   panel.innerHTML=`<div class="collection-grid">${list.map(renderCard).join('')}</div>`;
   bindCardTilt();
 }
+// Monday midnight in Moscow. Keep each selection for a full seven days.
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const rotationStart = Date.parse('2026-11-30T00:00:00+03:00');
+const weeklyMovies = [
+  initialMovies.find(movie => movie.id === SPIDER_MAN_ID),
+  ...initialMovies.filter(movie => movie.type === 'Фильм' && movie.id !== SPIDER_MAN_ID)
+];
+let weeklyTimer;
+function refreshWeeklyFilm(){
+  clearTimeout(weeklyTimer);
+  const elapsed = Date.now() - rotationStart;
+  const week = Math.floor(elapsed / WEEK_MS);
+  const index = ((week % weeklyMovies.length) + weeklyMovies.length) % weeklyMovies.length;
+  const movie = weeklyMovies[index];
+  const hero = document.querySelector('.hero');
+  if (hero.dataset.movieId !== String(movie.id)) {
+    hero.dataset.movieId = movie.id;
+    const heading = hero.querySelector('h1');
+    const [title, ...subtitle] = movie.title.split(': ');
+    heading.textContent = title;
+    if (subtitle.length) {
+      const emphasis = document.createElement('em');
+      emphasis.textContent = subtitle.join(': ');
+      heading.append(': ', emphasis);
+    }
+    const meta = hero.querySelector('.hero-meta');
+    meta.replaceChildren();
+    for (const value of [movie.year, (movie.genres || [movie.genre]).slice(0,2).join(' / '), movie.duration].filter(Boolean)) {
+      if (meta.childElementCount) meta.append(document.createElement('i'));
+      const label = document.createElement('span');
+      label.textContent = value;
+      meta.append(label);
+    }
+    hero.querySelector('.hero-text').textContent = movie.description;
+    const image = hero.querySelector('.hero-image-main img');
+    image.hidden = false;
+    image.alt = movie.title;
+    image.onerror = () => {
+      if (image.getAttribute('src') !== movie.poster) image.src = movie.poster;
+      else image.hidden = true;
+    };
+    image.src = movie.backdrop || movie.poster;
+    hero.querySelectorAll('[data-action]').forEach(button => {button.dataset.id = movie.id;});
+    syncHeroFavorite();
+  }
+  weeklyTimer = setTimeout(refreshWeeklyFilm, WEEK_MS - (elapsed - week * WEEK_MS));
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshWeeklyFilm();
+});
+window.addEventListener('pageshow', refreshWeeklyFilm);
+
 function syncHeroFavorite(){
   const button=document.querySelector('.hero-favorite');
   if(!button)return;
-  const saved=state.favorites.includes(FEATURED_MOVIE_ID);
+  const saved=state.favorites.includes(Number(button.dataset.id));
   button.classList.toggle('is-favorite',saved);
   button.textContent=saved?'♥':'♡';
   button.setAttribute('aria-label',saved?'Убрать из избранного':'Добавить в избранное');
   button.title=saved?'Убрать из избранного':'Добавить в избранное';
 }
-function updateStats(){
-  document.getElementById('stat-total').textContent=state.movies.length;
-  document.getElementById('stat-rated').textContent=Object.keys(state.ratings).length;
-  document.getElementById('stat-fav').textContent=state.favorites.length;
-}
+
 function showToast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300);}
 function openModal(html){document.getElementById('modal-content').innerHTML=html;document.getElementById('modal-backdrop').classList.remove('hidden');document.body.style.overflow='hidden';}
 function closeModal(){document.getElementById('modal-backdrop').classList.add('hidden');document.body.style.overflow='';}
@@ -280,12 +327,13 @@ function renderProfile() {
     if (error) showToast(authErrorText(error)); else closeModal();
   });
 }
-function renderUserState(){updateProfileChip();updateStats();renderCatalog();renderCollection();renderTier();if(document.querySelector('.personal-profile')&&!document.getElementById('modal-backdrop').classList.contains('hidden')) renderProfile();}
+function renderUserState(){updateProfileChip();renderCatalog();renderCollection();renderTier();if(document.querySelector('.personal-profile')&&!document.getElementById('modal-backdrop').classList.contains('hidden')) renderProfile();}
 async function syncAuthUser(user){
   const changeId=++authStateChangeId;const nextId=user?.id||null;const previousId=authUser?.id||null;
   if(nextId===previousId){authUser=user||null;updateProfileChip();return;}
   authDataReady=false;authUser=user||null;updateProfileChip();
-  state=user?loadStateFromStorage(currentStateKey()):loadState();renderUserState();if(!user)return;
+  state=user?loadStateFromStorage(currentStateKey()):loadState();renderUserState();
+  if(!user)return;
   try{
     const {data,error}=await supabaseClient.from('filmarium_user_data').select('payload').eq('user_id',user.id).maybeSingle();
     if(changeId!==authStateChangeId)return;
@@ -378,15 +426,6 @@ function openAddMovie(){
   document.getElementById('add-form').addEventListener('submit',e=>{e.preventDefault();const title=document.getElementById('new-title').value.trim();if(!title)return;const id=Math.max(0,...state.movies.map(m=>m.id))+1;const genre=document.getElementById('new-genre').value;state.movies.push({id,title,year:Number(document.getElementById('new-year').value),type:document.getElementById('new-type').value,genre,genres:[genre],score:0,poster:document.getElementById('new-poster').value.trim(),duration:'',description:document.getElementById('new-description').value.trim()});persist();renderCatalog();renderTier();closeModal();showToast('История добавлена в каталог');});
 }
 
-function applyTheme(theme){
-  const selected=theme==='light'?'light':'dark';
-  document.body.dataset.theme=selected;
-  const button=document.getElementById('theme-toggle');
-  if(button){button.textContent=selected==='dark'?'☼':'☾';button.title=selected==='dark'?'Включить дневную тему':'Включить ночную тему';button.setAttribute('aria-label',button.title);}
-  try{localStorage.setItem(THEME_KEY,selected);}catch{}
-  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=selected==='dark'?'#222629':'#eef2f3';
-}
-function toggleTheme(){applyTheme(document.body.dataset.theme==='dark'?'light':'dark');}
 function updateTMDBStatus(message){
   const status=document.getElementById('tmdb-status');
   if(status) status.textContent=message || 'Каталог TMDB';
@@ -571,14 +610,13 @@ searchInput.addEventListener('keydown',event=>{
 });
 document.addEventListener('click',event=>{if(!event.target.closest('.search-wrap'))hideSearchPopup();});
 document.querySelectorAll('.filter-tab').forEach(btn=>btn.addEventListener('click',()=>{activeType=btn.dataset.type;visibleMoviesLimit=12;document.querySelectorAll('.filter-tab').forEach(b=>b.classList.toggle('active',b===btn));renderCatalog();}));
-document.querySelectorAll('.genre-chip').forEach(btn=>btn.addEventListener('click',()=>{activeGenre=btn.dataset.genre;visibleMoviesLimit=12;document.querySelectorAll('.genre-chip').forEach(b=>b.classList.toggle('active',b===btn));renderCatalog();}));
+genreSelect.addEventListener('change',()=>{visibleMoviesLimit=12;renderCatalog();});
 document.getElementById('sort-select').addEventListener('change',renderCatalog);
 document.getElementById('show-more-movies').addEventListener('click',()=>{visibleMoviesLimit+=12;renderCatalog();});
-document.getElementById('reset-filters').addEventListener('click',()=>{searchTerm='';activeType='all';activeGenre='all';visibleMoviesLimit=12;searchInput.value='';hideSearchPopup();document.querySelectorAll('.filter-tab').forEach(b=>b.classList.toggle('active',b.dataset.type==='all'));document.querySelectorAll('.genre-chip').forEach(b=>b.classList.toggle('active',b.dataset.genre==='all'));renderCatalog();});
+document.getElementById('reset-filters').addEventListener('click',()=>{searchTerm='';activeType='all';genreSelect.value='all';visibleMoviesLimit=12;searchInput.value='';hideSearchPopup();document.querySelectorAll('.filter-tab').forEach(b=>b.classList.toggle('active',b.dataset.type==='all'));renderCatalog();});
 document.getElementById('focus-search').addEventListener('click',()=>{document.getElementById('search-input').focus();document.getElementById('catalog').scrollIntoView({behavior:'smooth'});});
 document.getElementById('open-add').addEventListener('click',openAddMovie);
 document.getElementById('load-tmdb').addEventListener('click',()=>loadOnlineCatalog(true));
-document.getElementById('theme-toggle').addEventListener('click',toggleTheme);
 document.getElementById('profile-chip').addEventListener('click',renderProfile);
 document.getElementById('modal-close').addEventListener('click',closeModal);
 document.getElementById('modal-backdrop').addEventListener('click',e=>{if(e.target.id==='modal-backdrop')closeModal();});
@@ -600,26 +638,39 @@ if('IntersectionObserver' in window){const observer=new IntersectionObserver(ent
 
 
 function initCinematicMotion(){
-  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hero=document.querySelector('.hero');
-  if(hero&&!reduced&&window.matchMedia('(hover:hover) and (pointer:fine)').matches){
-    let frame=0;
-    hero.addEventListener('pointermove',event=>{
-      if(frame)return;
-      frame=requestAnimationFrame(()=>{
-        const rect=hero.getBoundingClientRect();
-        const x=(event.clientX-rect.left)/rect.width-.5;
-        const y=(event.clientY-rect.top)/rect.height-.5;
-        hero.style.setProperty('--ambient-x',`${x*25}px`);
-        hero.style.setProperty('--ambient-y',`${y*22}px`);
-        frame=0;
-      });
-    });
-    hero.addEventListener('pointerleave',()=>{
-      hero.style.setProperty('--ambient-x','0px');hero.style.setProperty('--ambient-y','0px');
-    });
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const hero = document.querySelector('.hero');
+  let frame = 0;
+  function updateDepth(){
+    frame = 0;
+    const rect = hero.getBoundingClientRect();
+    const depth = Math.max(-18, Math.min(18, -rect.top * .09));
+    hero.style.setProperty('--scroll-depth', depth + 'px');
   }
-  if(reduced||!('IntersectionObserver' in window))return;
+  window.addEventListener('scroll', () => {
+    if (!motion.matches && !frame) frame = requestAnimationFrame(updateDepth);
+  }, {passive:true});
+  if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    let current = null;
+    function reset(){
+      if (!current) return;
+      current.style.removeProperty('--dx');
+      current.style.removeProperty('--dy');
+      current = null;
+    }
+    document.addEventListener('pointermove', event => {
+      const target = event.target.closest('.hero,.movie-card .cover-wrap');
+      if (target !== current) reset();
+      if (!target || motion.matches) return;
+      current = target;
+      const rect = target.getBoundingClientRect();
+      const distance = target === hero ? 18 : 8;
+      target.style.setProperty('--dx', ((event.clientX - rect.left) / rect.width - .5) * distance + 'px');
+      target.style.setProperty('--dy', ((event.clientY - rect.top) / rect.height - .5) * distance + 'px');
+    }, {passive:true});
+    document.documentElement.addEventListener('pointerleave', reset);
+  }
+  if(motion.matches || !('IntersectionObserver' in window))return;
   const revealObserver=new IntersectionObserver(entries=>{
     entries.forEach(entry=>{
       if(entry.isIntersecting){entry.target.classList.add('is-visible');revealObserver.unobserve(entry.target);}
@@ -641,7 +692,7 @@ function initCinematicMotion(){
   }
 }
 
-applyTheme(localStorage.getItem(THEME_KEY)||'dark');updateTMDBStatus();updateProfileChip();renderCatalog();renderCollection();renderTier();updateStats();initCinematicMotion();
+refreshWeeklyFilm();updateTMDBStatus();updateProfileChip();renderCatalog();renderCollection();renderTier();initCinematicMotion();
 void initializeSupabaseAuth();
 
 
