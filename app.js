@@ -40,9 +40,7 @@ const initialMovies = [
 ];
 
 const STORE = 'filmarium_v1';
-const TMDB_API = 'https://api.themoviedb.org/3';
 const TMDB_IMAGE = 'https://image.tmdb.org/t/p/';
-const TMDB_TOKEN_SESSION_KEY = 'filmarium_tmdb_read_token';
 const THEME_KEY = 'filmarium_theme';
 const genreNames = {
   28:'Боевик',12:'Приключения',16:'Анимация',35:'Комедия',80:'Криминал',99:'Документальный',18:'Драма',10751:'Семейный',14:'Фэнтези',36:'История',27:'Ужасы',10402:'Музыка',9648:'Детектив',10749:'Мелодрама',878:'Фантастика',10770:'ТВ-фильм',53:'Триллер',10752:'Военный',37:'Вестерн',
@@ -51,7 +49,6 @@ const genreNames = {
 let tmdbSearchTimer = null;
 let tmdbMoviePage = 1;
 let tmdbTvPage = 1;
-function getTmdbToken(){try{return sessionStorage.getItem(TMDB_TOKEN_SESSION_KEY)||'';}catch{return '';}}
 function tmdbImage(path,size='w500'){return path?`${TMDB_IMAGE}${size}${path}`:'';}
 let authUser = null;
 let supabaseClient = null;
@@ -391,40 +388,17 @@ function applyTheme(theme){
 }
 function toggleTheme(){applyTheme(document.body.dataset.theme==='dark'?'light':'dark');}
 function updateTMDBStatus(message){
-  const connected=Boolean(getTmdbToken());
   const status=document.getElementById('tmdb-status');
-  const button=document.getElementById('open-tmdb');
-  if(status)status.textContent=message||(connected?'TMDB подключён · можно искать фильмы онлайн':'Каталог готов · TMDB не подключён');
-  if(button){button.classList.toggle('is-connected',connected);button.title=connected?'Настройки подключения TMDB':'Подключить каталог TMDB';}
+  if(status) status.textContent=message || 'Каталог TMDB';
 }
-async function tmdbRequest(path,token=getTmdbToken()){
-  if(!token)throw new Error('Сначала подключи TMDB Read Access Token.');
-  const response=await fetch(`${TMDB_API}${path}`,{headers:{accept:'application/json',Authorization:`Bearer ${token}`}});
-  if(!response.ok){
-    if(response.status===401)throw new Error('TMDB не принял токен. Проверь API Read Access Token.');
-    if(response.status===429)throw new Error('TMDB временно ограничил количество запросов. Попробуй чуть позже.');
-    throw new Error(`TMDB вернул ошибку ${response.status}.`);
-  }
+async function tmdbRequest(path){
+  const [route, query] = path.slice(1).split('?');
+  const url = new URL('/functions/v1/tmdb', window.FILMARIUM_SUPABASE_CONFIG.url);
+  url.search = new URLSearchParams(query).toString();
+  url.searchParams.set('route', route);
+  const response = await fetch(url);
+  if(!response.ok) throw new Error(response.status === 429 ? 'Слишком много запросов. Попробуй чуть позже.' : 'TMDB временно недоступен.');
   return response.json();
-}
-function openTMDBSettings(){
-  const connected=Boolean(getTmdbToken());
-  openModal(`<div class="modal-kicker">LIVE MOVIE DATABASE</div><h3>Подключение TMDB</h3><p class="modal-lead">После подключения FILMARIUM сможет загружать популярные фильмы и сериалы, постеры, кадры, описания и доступные трейлеры.</p><form id="tmdb-form"><div class="form-field"><label for="tmdb-token">API READ ACCESS TOKEN</label><input id="tmdb-token" type="password" autocomplete="off" spellcheck="false" placeholder="Вставь свой TMDB Read Access Token" value="${connected?'••••••••••••••••':''}" required></div><p class="tmdb-help">Получить токен можно в <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">настройках API TMDB</a> после входа в аккаунт. Выбирай вариант API Read Access Token.</p><button class="button button-primary modal-submit" type="submit">${connected?'Проверить и сохранить':'Подключить TMDB'}</button></form><div class="tmdb-security-note">Токен хранится только в памяти текущей сессии браузера и не записывается в архив или постоянное хранилище. Для публичного сайта его нужно перенести на сервер.</div>${connected?'<button class="text-button danger-text" id="tmdb-disconnect">Отключить TMDB</button>':''}`);
-  document.getElementById('tmdb-form').addEventListener('submit',async event=>{
-    event.preventDefault();
-    const field=document.getElementById('tmdb-token');
-    const token=field.value.trim();
-    if(!token||token==='••••••••••••••••'){showToast('Вставь полный токен из TMDB');return;}
-    const submit=event.currentTarget.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent='Проверяю подключение…';
-    try{
-      await tmdbRequest('/configuration',token);
-      sessionStorage.setItem(TMDB_TOKEN_SESSION_KEY,token);
-      closeModal();updateTMDBStatus('TMDB подключён · загружаю каталог…');showToast('TMDB успешно подключён');
-      await loadOnlineCatalog(false);
-    }catch(error){submit.disabled=false;submit.textContent='Повторить подключение';showToast(error.message||'Не удалось подключиться к TMDB');}
-  });
-  const disconnect=document.getElementById('tmdb-disconnect');
-  if(disconnect)disconnect.addEventListener('click',()=>{sessionStorage.removeItem(TMDB_TOKEN_SESSION_KEY);updateTMDBStatus();closeModal();showToast('TMDB отключён');});
 }
 function normalizeTitle(value){return String(value||'').toLocaleLowerCase('ru').replace(/[ё]/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();}
 function tmdbMappedMovie(item){
@@ -460,7 +434,7 @@ function mergeTMDBItems(items){
   return {added,updated};
 }
 async function enrichOneMovie(movie){
-  if(!getTmdbToken()||movie.tmdbId)return movie;
+  if(movie.tmdbId)return movie;
   const kind=movie.type==='Сериал'?'tv':'movie';
   const yearParam=kind==='tv'?'first_air_date_year':'year';
   const params=new URLSearchParams({query:movie.title,language:'ru-RU',include_adult:'false'});
@@ -492,7 +466,6 @@ async function enrichLocalCatalog(){
   persist();renderCatalog();renderCollection();renderTier();
 }
 async function loadOnlineCatalog(loadMore=false){
-  if(!getTmdbToken()){openTMDBSettings();return;}
   const button=document.getElementById('load-tmdb');
   if(loadMore){tmdbMoviePage++;tmdbTvPage++;}else{tmdbMoviePage=1;tmdbTvPage=1;}
   if(button){button.disabled=true;button.textContent='Загружаю…';}
@@ -518,7 +491,7 @@ async function loadOnlineCatalog(loadMore=false){
 function scheduleTmdbSearch(query){
   clearTimeout(tmdbSearchTimer);
   const value=String(query||'').trim();
-  if(!getTmdbToken()||value.length<3)return;
+  if(value.length<3)return;
   tmdbSearchTimer=setTimeout(async()=>{
     try{
       const params=new URLSearchParams({query:value,language:'ru-RU',include_adult:'false',page:'1'});
@@ -535,7 +508,7 @@ async function openMedia(id){
   openModal(`<div class="modal-kicker">КАДРЫ И ТРЕЙЛЕРЫ</div><h3>${esc(movie.title)}</h3><p class="modal-lead">Ищу доступный трейлер или кадры из фильма…</p><div class="media-loading"><span class="liquid-loader"></span></div>`);
   let trailer=null;
   try{
-    if(getTmdbToken()){
+    {
       await enrichOneMovie(movie);
       if(movie.tmdbId){
         const kind=movie.tmdbType|| (movie.type==='Сериал'?'tv':'movie');
@@ -552,7 +525,7 @@ async function openMedia(id){
     document.getElementById('modal-content').innerHTML=`<div class="modal-kicker">КАДР ИЗ ФИЛЬМА</div><h3>${esc(movie.title)}</h3><img class="media-still-large" src="${esc(movie.backdrop)}" alt="Кадр из ${esc(movie.title)}"><p class="media-caption">Трейлер в TMDB не найден — показан кадр из фильма или сериала.</p>`;
     persist();renderCatalog();
   }else{
-    document.getElementById('modal-content').innerHTML=`<div class="modal-kicker">КАДРЫ И ТРЕЙЛЕРЫ</div><h3>${esc(movie.title)}</h3><p class="modal-lead">Для этой истории пока не найден трейлер или кадр. Подключи TMDB и нажми «Загрузить ещё» либо попробуй снова позже.</p>`;
+    document.getElementById('modal-content').innerHTML=`<div class="modal-kicker">КАДРЫ И ТРЕЙЛЕРЫ</div><h3>${esc(movie.title)}</h3><p class="modal-lead">Для этой истории пока не найден трейлер или кадр. Нажми «Загрузить ещё» либо попробуй снова позже.</p>`;
   }
 }
 
@@ -604,7 +577,6 @@ document.getElementById('show-more-movies').addEventListener('click',()=>{visibl
 document.getElementById('reset-filters').addEventListener('click',()=>{searchTerm='';activeType='all';activeGenre='all';visibleMoviesLimit=12;searchInput.value='';hideSearchPopup();document.querySelectorAll('.filter-tab').forEach(b=>b.classList.toggle('active',b.dataset.type==='all'));document.querySelectorAll('.genre-chip').forEach(b=>b.classList.toggle('active',b.dataset.genre==='all'));renderCatalog();});
 document.getElementById('focus-search').addEventListener('click',()=>{document.getElementById('search-input').focus();document.getElementById('catalog').scrollIntoView({behavior:'smooth'});});
 document.getElementById('open-add').addEventListener('click',openAddMovie);
-document.getElementById('open-tmdb').addEventListener('click',openTMDBSettings);
 document.getElementById('load-tmdb').addEventListener('click',()=>loadOnlineCatalog(true));
 document.getElementById('theme-toggle').addEventListener('click',toggleTheme);
 document.getElementById('profile-chip').addEventListener('click',renderProfile);
