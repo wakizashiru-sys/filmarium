@@ -197,7 +197,7 @@ function renderCollection(){
 }
 // Monday midnight in Moscow. Keep each selection for a full seven days.
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const rotationStart = Date.parse('2026-11-30T00:00:00+03:00');
+const rotationStart = Date.parse('2026-11-23T00:00:00+03:00');
 const weeklyMovies = [
   initialMovies.find(movie => movie.id === SPIDER_MAN_ID),
   ...initialMovies.filter(movie => movie.type === 'Фильм' && movie.id !== SPIDER_MAN_ID)
@@ -232,11 +232,16 @@ function refreshWeeklyFilm(){
     const image = hero.querySelector('.hero-image-main img');
     image.hidden = false;
     image.alt = movie.title;
-    image.onerror = () => {
-      if (image.getAttribute('src') !== movie.poster) image.src = movie.poster;
+    const sources = [...new Set([movie.backdrop, movie.poster].filter(Boolean).flatMap(url => [
+      url.replace(/^(https:\/\/image\.tmdb\.org\/t\/p\/)w\d+\//, '$1original/'), url
+    ]))];
+    function loadNextImage() {
+      const source = sources.shift();
+      if (source) image.src = source;
       else image.hidden = true;
-    };
-    image.src = movie.backdrop || movie.poster;
+    }
+    image.onerror = loadNextImage;
+    loadNextImage();
     hero.querySelectorAll('[data-action]').forEach(button => {button.dataset.id = movie.id;});
     syncHeroFavorite();
   }
@@ -618,6 +623,25 @@ document.getElementById('focus-search').addEventListener('click',()=>{document.g
 document.getElementById('open-add').addEventListener('click',openAddMovie);
 document.getElementById('load-tmdb').addEventListener('click',()=>loadOnlineCatalog(true));
 document.getElementById('profile-chip').addEventListener('click',renderProfile);
+const prismPass = document.querySelector('.prism-pass');
+prismPass.addEventListener('click', renderProfile);
+const prismMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+function resetPrism() {
+  for (const property of ['--hx', '--hy', '--pitch', '--yaw']) prismPass.style.removeProperty(property);
+}
+prismPass.addEventListener('pointermove', event => {
+  if (prismMotion.matches) return;
+  const bounds = prismPass.parentElement.getBoundingClientRect();
+  const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+  const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+  prismPass.style.setProperty('--hx', x * 100 + '%');
+  prismPass.style.setProperty('--hy', y * 100 + '%');
+  prismPass.style.setProperty('--yaw', (x - 0.5) * 8 + 'deg');
+  prismPass.style.setProperty('--pitch', (0.5 - y) * 14 + 'deg');
+});
+prismPass.addEventListener('pointerleave', resetPrism);
+prismPass.addEventListener('pointercancel', resetPrism);
+prismMotion.addEventListener('change', resetPrism);
 document.getElementById('modal-close').addEventListener('click',closeModal);
 document.getElementById('modal-backdrop').addEventListener('click',e=>{if(e.target.id==='modal-backdrop')closeModal();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('focus-search').click();}});
@@ -649,7 +673,7 @@ function initCinematicMotion(){
   }
   window.addEventListener('scroll', () => {
     if (!motion.matches && !frame) frame = requestAnimationFrame(updateDepth);
-  }, {passive:true});
+  }, {passive:true, capture:true});
   if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
     let current = null;
     function reset(){
